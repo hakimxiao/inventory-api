@@ -37,3 +37,31 @@ export async function findById(id) {
 
   return result.rows[0] ?? null;
 }
+
+export async function create(productData) {
+  const { name, sku, price, stock } = productData;
+
+  const query = `
+    INSERT INTO products (
+      name,
+      sku,
+      price,
+      stock
+    )
+    VALUES ($1, $2, $3, $4)
+    RETURNING
+      id,
+      name,
+      sku,
+      price,
+      stock,
+      created_at,
+      updated_at
+  `;
+
+  const values = [name, sku, price, stock];
+
+  const result = await pool.query(query, values);
+
+  return result.rows[0];
+}
