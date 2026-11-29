@@ -8,7 +8,7 @@ export async function getProductById(id) {
   const product = await productRepository.findById(id);
 
   if (!product) {
-    const error = new Error("Product not found");
+    const error = new Error("Product tidak di temukan");
     error.status = 404;
 
     throw error;

@@ -1,6 +1,8 @@
 import express from "express";
 import { pool } from "./config/database.js";
 
+import productRoutes from "./routes/product.routes.js";
+
 const app = express();
 
 app.disable("x-powered-by");
@@ -24,6 +26,8 @@ app.get("/health", async (_, res) => {
     });
   }
 });
+
+app.use("/products", productRoutes);
 
 app.use((_, res) => {
   return res.status(404).json({
