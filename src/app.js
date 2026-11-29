@@ -52,3 +52,5 @@ app.use((err, _, res, next) => {
     message,
   });
 });
+
+export default app;
