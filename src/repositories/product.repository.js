@@ -65,3 +65,71 @@ export async function create(productData) {
 
   return result.rows[0];
 }
+
+export async function adjustStock(
+  productId,
+  movementType,
+  quantity,
+  note = null,
+) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const productResult = await client.query(
+      `SELECT id, name, sku, stock 
+       FROM products
+       WHERE id = $1
+       FOR UPDATE`,
+      [productId],
+    );
+
+    if (productResult.rowCount === 0) {
+      const error = new Error("Product not found");
+      error.code = "PRODUCT_NOT_FOUND";
+      throw error;
+    }
+
+    const product = productResult.rows[0];
+    const stockBefore = product.stock;
+
+    const stockAfter =
+      movementType === "IN" ? stockBefore + quantity : stockBefore - quantity;
+
+    if (stockAfter < 0) {
+      const error = new Error("Insufficient stock");
+      error.code = "INSUFFICIENT_STOCK";
+      throw error;
+    }
+
+    const updatedProduct = await client.query(
+      `UPDATE products 
+       SET stock = $1,
+        updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING id, name, sku, price, stock, created_at, updated_at`,
+      [stockAfter, productId],
+    );
+
+    const movementResult = await client.query(
+      `INSERT INTO stock_movements
+       (product_id, movement_type, quantity, stock_before, stock_after, note)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING *`,
+      [productId, movementType, quantity, stockBefore, stockAfter, note],
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      product: updatedProduct.rows[0],
+      movement: movementResult.rows[0],
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}

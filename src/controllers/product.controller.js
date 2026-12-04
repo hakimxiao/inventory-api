@@ -29,3 +29,15 @@ export async function createProduct(req, res) {
     data: product,
   });
 }
+
+export async function adjustProductStock(req, res) {
+  const { id } = req.params;
+
+  const result = await productService.adjustProductStock(id, req.body);
+
+  return res.status(200).json({
+    status: "success",
+    message: "Product stock adjusted successfully",
+    data: result,
+  });
+}

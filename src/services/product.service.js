@@ -83,3 +83,66 @@ export async function createProduct(productData) {
     throw error;
   }
 }
+
+export async function adjustProductStock(productId, adjustmentData) {
+  if (
+    !adjustmentData ||
+    typeof adjustmentData !== "object" ||
+    Array.isArray(adjustmentData)
+  ) {
+    const error = new Error("Adjustment data must be an object");
+    error.status = 400;
+    throw error;
+  }
+
+  const { type, quantity, note = null } = adjustmentData;
+
+  if (!["IN", "OUT"].includes(type)) {
+    const error = new Error("Movement type must be IN or OUT");
+    error.code = 400;
+    throw error;
+  }
+
+  if (!Number.isInteger(quantity) || quantity <= 0) {
+    const error = new Error("Quantity must be a positive integer");
+    error.status = 400;
+    throw error;
+  }
+
+  if (note !== null && (typeof note !== "string" || note.length > 255)) {
+    const error = new Error(
+      "Note must be a string with a maximum of 255 characters",
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  if (!/^[1-9]\d*$/.test(String(productId))) {
+    const error = new Error("Invalid product ID");
+    error.status = 400;
+    throw error;
+  }
+
+  try {
+    return await productRepository.adjustStock(
+      productId,
+      type,
+      quantity,
+      note?.trim() || null,
+    );
+  } catch (error) {
+    if (error.code === "PRODUCT_NOT_FOUND") {
+      const notFoundError = new Error("Product not found");
+      notFoundError.status = 404;
+      throw notFoundError;
+    }
+
+    if (error.code === "INSUFFICIENT_STOCK") {
+      const stockError = new Error("Insufficient stock");
+      stockError.error = 409;
+      throw stockError;
+    }
+
+    return error;
+  }
+}
