@@ -8,7 +8,7 @@ export async function getProductById(id) {
   const product = await productRepository.findById(id);
 
   if (!product) {
-    const error = new Error("Product tidak di temukan");
+    const error = new Error("Product not found");
     error.status = 404;
 
     throw error;
@@ -23,7 +23,7 @@ export async function createProduct(productData) {
     typeof productData !== "object" ||
     Array.isArray(productData)
   ) {
-    const error = new Error("Data untuk product harus bertipe object");
+    const error = new Error("Product data must be an object");
     error.status = 400;
     throw error;
   }
@@ -31,35 +31,37 @@ export async function createProduct(productData) {
   const { name, sku, price, stock } = productData;
 
   if (typeof name !== "string" || name.trim().length === 0) {
-    const error = new Error("Nama product wajib dibuat");
+    const error = new Error("Product name is required");
     error.status = 400;
     throw error;
   }
+
   if (name.trim().length > 150) {
-    const error = new Error("Nama product harus di bawah 150 karakter");
+    const error = new Error("Product name must not exceed 150 characters");
     error.status = 400;
     throw error;
   }
 
   if (typeof sku !== "string" || sku.trim().length === 0) {
-    const error = new Error("SKU product wajib dibuat");
+    const error = new Error("Product SKU is required");
     error.status = 400;
     throw error;
   }
-  if (name.trim().length > 50) {
-    const error = new Error("SKU product harus di bawah 50 karakter");
+
+  if (sku.trim().length > 50) {
+    const error = new Error("Product SKU must not exceed 50 characters");
     error.status = 400;
     throw error;
   }
 
   if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
-    const error = new Error("Harga product tidak boleh di rentan Negative");
+    const error = new Error("Product price must be a non-negative number");
     error.status = 400;
     throw error;
   }
 
-  if (!Number.isFinite(stock) || stock < 0) {
-    const error = new Error("Stock product tidak boleh di rentan Negative");
+  if (!Number.isInteger(stock) || stock < 0) {
+    const error = new Error("Product stock must be a non-negative integer");
     error.status = 400;
     throw error;
   }
@@ -72,8 +74,8 @@ export async function createProduct(productData) {
       stock,
     });
   } catch (error) {
-    if (error.code == -"2305") {
-      const conflictError = new Error("SKU product sudah di gunakan");
+    if (error.code === "23505") {
+      const conflictError = new Error("Product SKU already exists");
       conflictError.status = 409;
       throw conflictError;
     }

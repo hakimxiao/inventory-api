@@ -19,3 +19,13 @@ export async function getProductById(req, res) {
     data: product,
   });
 }
+
+export async function createProduct(req, res) {
+  const product = await productService.createProduct(req.body);
+
+  return res.status(201).json({
+    status: "success",
+    message: "Product created successfully",
+    data: product,
+  });
+}
