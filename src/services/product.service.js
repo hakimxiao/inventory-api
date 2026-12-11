@@ -146,3 +146,20 @@ export async function adjustProductStock(productId, adjustmentData) {
     return error;
   }
 }
+
+export async function getProductMovements(productId) {
+  if (!/^[1-9]\d*$/.test(String(productId))) {
+    const error = new Error("Invalid product ID");
+    error.status = 400;
+    throw error;
+  }
+
+  const product = await productRepository.findById(productId);
+  if (!product) {
+    const error = new Error("Product not found");
+    error.status = 404;
+    throw error;
+  }
+
+  return await productRepository.findMovementByProductId(productId);
+}

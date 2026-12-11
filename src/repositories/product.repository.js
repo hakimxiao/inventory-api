@@ -133,3 +133,23 @@ export async function adjustStock(
     client.release();
   }
 }
+
+export async function findMovementByProductId(productId) {
+  const query = `
+    SELECT
+     product_id,
+     movement_type,
+     quantity,
+     stock_before,
+     stock_after,
+     note,
+     created_at
+    FROM stock_movements
+    WHERE product_id = $1
+    ORDER BY created_at DESC
+  `;
+
+  const result = await pool.query(query, [productId]);
+
+  return result.rows;
+}

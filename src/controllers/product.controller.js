@@ -41,3 +41,14 @@ export async function adjustProductStock(req, res) {
     data: result,
   });
 }
+
+export async function getProductMovements(req, res) {
+  const { id } = req.params;
+
+  const movements = await productService.getProductMovements(id);
+
+  return res.status(200).json({
+    status: "success",
+    data: movements,
+  });
+}
