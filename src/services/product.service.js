@@ -139,7 +139,7 @@ export async function adjustProductStock(productId, adjustmentData) {
 
     if (error.code === "INSUFFICIENT_STOCK") {
       const stockError = new Error("Insufficient stock");
-      stockError.error = 409;
+      stockError.status = 409;
       throw stockError;
     }
 
