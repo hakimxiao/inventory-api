@@ -99,7 +99,7 @@ export async function adjustProductStock(productId, adjustmentData) {
 
   if (!["IN", "OUT"].includes(type)) {
     const error = new Error("Movement type must be IN or OUT");
-    error.code = 400;
+    error.status = 400;
     throw error;
   }
 
