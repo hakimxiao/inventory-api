@@ -66,7 +66,7 @@ jobs:
           echo "Installed Node.js:"
           node --version
 
-          ACTUAL_NODE_VERSION=$(node -p "process.version.node.split('.')[0]")
+          ACTUAL_NODE_VERSION=$(node -p "process.versions.node.split('.')[0]")
 
           test "$ACTUAL_NODE_VERSION" = "$EXPECTED_NODE_VERSION"
 
