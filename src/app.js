@@ -15,28 +15,28 @@ app.get("/health", async (_, res) => {
 
     return res.status(200).json({
       status: "ok",
-      database: "Berhasil terhubung",
+      database: "connected",
     });
   } catch (error) {
-    console.log("Pengujian kesehatan server gagal:", error.message);
+    console.log("Health check failed:", error.message);
 
     return res.status(503).json({
       status: "error",
-      database: "Tidak terhubung",
+      database: "disconnected",
     });
   }
 });
 
 app.use("/products", productRoutes);
 
-app.use((_, res) => {
+app.use((req, res) => {
   return res.status(404).json({
     status: "error",
-    message: "Route tidak di temukan",
+    message: "Route not found",
   });
 });
 
-app.use((err, _, res, next) => {
+app.use((err, req, res, next) => {
   if (res.headersSent) {
     return next(err);
   }
@@ -46,10 +46,9 @@ app.use((err, _, res, next) => {
       ? err.status
       : 500;
 
-  const message =
-    statusCode >= 500 ? "Server internal sedang error" : err.message;
+  const message = statusCode >= 500 ? "Internal server error" : err.message;
 
-  console.error("Aplikasi error:", err);
+  console.error("Application error:", err);
 
   return res.status(statusCode).json({
     status: "error",
