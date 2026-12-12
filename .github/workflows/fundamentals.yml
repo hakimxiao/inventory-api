@@ -15,53 +15,103 @@ env:
   NODE_VERSION: "26"
 
 jobs:
-  fundamentals:
-    name: Learn Github Actions
+  # ====================================
+  # JOB 1: PREPARE METADATA
+  # ====================================
+  prepare:
+    name: Prepare Workflow Metadata
     runs-on: ubuntu-latest
+
+    outputs:
+      app_name: ${{steps.metadata.outputs.app_name}}
+      node_version: ${{steps.metadata.outputs.node_version}}
+
+    steps:
+      - name: Generate metadata
+        id: metadata
+        run: |
+          echo "app_name=$APP_NAME" >> "$GITHUB_OUTPUT"
+          echo "node_version=$NODE_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Display metadata
+        run: |
+          echo "Application: $APP_NAME"
+          echo "Node.js: $NODE_VERSION"
+
+  # ====================================
+  # JOB 2: ENVIRONMENT CHECK
+  # ====================================
+  environments-check:
+    name: Check Node.js Environment
+    runs-on: ubuntu-latest
+    needs: prepare
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{needs.prepare.outputs.node_version}}
+          package-manager-cache: false
+
+      - name: Verify application environment
+        env:
+          APP_NAME: ${{needs.prepare.outputs.app_name}}
+          EXPECTED_NODE_VERSION: ${{needs.prepare.outputs.node_version}}
+
+        run: |
+          echo "Application: $APP_NAME"
+
+          echo "Expected Node.js: $EXPECTED_NODE_VERSION"
+
+          echo "Installed Node.js:"
+          node --version
+
+          ACTUAL_NODE_VERSION=$(node -p "process.version.node.split('.')[0]")
+
+          test "$ACTUAL_NODE_VERSION" = "$EXPECTED_NODE_VERSION"
+
+          echo "Node.js environment check passed"
+
+  # ====================================
+  # JOB 3: REPOSITORY CHECK
+  # ====================================
+  repository-check:
+    name: Check Repository Structure
+    runs-on: ubuntu-latest
+    needs: prepare
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{env.NODE_VERSION}}
-          package-manager-cache: false
-
-      - name: Display environment information
-        env:
-          REPOSITORY: ${{github.repository}}
-          EVENT_NAME: ${{github.event_name}}
-          BRANCH_NAME: ${{github.ref_name}}
-          RUNNER_OS: ${{runner.os}}
-
+      - name: Verify project files
         run: |
-          echo "Repository: $REPOSITORY"
-          echo "Event: $EVENT_NAME"
-          echo "Branch: $BRANCH_NAME"
-          echo "Runner OS: $RUNNER_OS"
-          echo "Application: $APP_NAME"
-          echo "Node.js version: $NODE_VERSION"
+          echo "Checking Inventory API repository..."
 
-      - name: Generate project metadata
-        id: project_metadata
+          test -f package.json
+          test -f package-lock.json
+          test -f Dockerfile
+          test -f compose.yml
+          test -d src
+          test -d tests
+          test -d database
+
+          echo "Repository structure check passed!"
+
+  # ====================================
+  # JOB 4: SUMMARY
+  # ====================================
+  summary:
+    name: Workflow Summary
+    runs-on: ubuntu-latest
+
+    needs:
+      - environments-check
+      - repository-check
+
+    steps:
+      - name: Display workflow result
         run: |
-          echo "app_name=$APP_NAME" >> "$GITHUB_OUTPUT"
-          echo "node_version=$NODE_VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Read step outputs
-        env:
-          APP_NAME_OUTPUT: ${{steps.project_metadata.outputs.app_name}}
-          NODE_VERSION_OUTPUT: ${{steps.project_metadata.outputs.node_version}}
-        run: |
-          echo "Application from previous step: $APP_NAME_OUTPUT"
-          echo "Node.js from previous step: $NODE_VERSION_OUTPUT"
-
-          test -n "$APP_NAME_OUTPUT"
-          test "$NODE_VERSION_OUTPUT" = "26"
-
-      - name: Manual trigger demonstration
-        if: ${{github.event_name == 'workflow_dispatch'}}
-        run: |
-          echo "Workflow was triggered manually!"
+          echo "All prerequisite jobs completed successfully."
+          echo "Inventory Management REST API"
+          echo "GitHub Actions Fundamentals completed!"
