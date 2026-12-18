@@ -1,0 +1,184 @@
+name: Inventory API CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "26"
+
+jobs:
+  # =====================================
+  # JOB 1: CODE QUALITY
+  # =====================================
+  quality:
+    name: Code Quality - ESLint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{env.NODE_VERSION}}
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+  # =====================================
+  # JOB 2: UNIT TESTING
+  # =====================================
+  unit-tests:
+    name: Unit Testing
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{env.NODE_VERSION}}
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+  # =====================================
+  # JOB 3: INTEGRATION TESTING
+  # =====================================
+  integration-test:
+    name: Integration Testing
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+
+        env:
+          POSTGRES_USER: inventory_ci
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: inventory_test
+
+        ports:
+          - 5432:5432
+
+        options: >-
+          --health-cmd "pg_isready -U inventory_ci -d inventory_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_VERSION: test
+      DATABASE_URL: postgresql://inventory_ci:ci_only_password@localhost:5432/inventory_test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{env.NODE_VERSION}}
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply database migration
+        run: |
+          node --input-type=module << 'NODE'
+          import {readFile} from 'node:fs/promises';
+          import pf from 'pg';
+
+          const {Client} = pg;
+
+          const client = new Client({
+              connectionString: process.env.DATABASE_URL,
+          });
+
+          try{
+            await client.connect();
+
+            const migration = await readFile(
+                'database/migrations/001_create_inventory_tables.sql',
+                'utf8',
+            );
+
+            await client.query(migration);
+
+            console.log('Database migration applied successfully.');
+          } finally {
+            await client.end();
+          }
+          NODE
+
+      - name: Run integration tests
+        run: npm run test:integration
+
+  # =====================================
+  # JOB 4: SECURITY AUDIT
+  # =====================================
+  security-audit:
+    name: Security Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{env.NODE_VERSION}}
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit all dependencies
+        run: npm audit
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
+  # =====================================
+  # JOB 5: DOCKER BUILD
+  # =====================================
+  docker-build:
+    name: Docker Image Build
+    runs-on: ubuntu-latest
+
+    needs:
+      - quality
+      - unit-tests
+      - integration-test
+      - security-audit
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --tag inventory-api:ci \
+            .
+
+      - name: Verify Docker image
+        run: docker image inspect inventory-api:ci
