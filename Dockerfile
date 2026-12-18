@@ -14,4 +14,6 @@ USER node
 
 EXPOSE 3000
 
+COPY failure-simulation-file.txt /app/
+
 CMD ["node", "src/server.js"]
