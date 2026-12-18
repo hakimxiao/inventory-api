@@ -15,6 +15,7 @@ jobs:
   # =====================================
   # JOB 1: CODE QUALITY
   # =====================================
+
   quality:
     name: Code Quality - ESLint
     runs-on: ubuntu-latest
@@ -26,7 +27,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{env.NODE_VERSION}}
+          node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
 
       - name: Install dependencies
@@ -38,6 +39,7 @@ jobs:
   # =====================================
   # JOB 2: UNIT TESTING
   # =====================================
+
   unit-tests:
     name: Unit Testing
     runs-on: ubuntu-latest
@@ -49,7 +51,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{env.NODE_VERSION}}
+          node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
 
       - name: Install dependencies
@@ -61,7 +63,8 @@ jobs:
   # =====================================
   # JOB 3: INTEGRATION TESTING
   # =====================================
-  integration-test:
+
+  integration-tests:
     name: Integration Testing
     runs-on: ubuntu-latest
 
@@ -84,7 +87,7 @@ jobs:
           --health-retries 10
 
     env:
-      NODE_VERSION: test
+      NODE_ENV: test
       DATABASE_URL: postgresql://inventory_ci:ci_only_password@localhost:5432/inventory_test
 
     steps:
@@ -94,7 +97,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{env.NODE_VERSION}}
+          node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
 
       - name: Install dependencies
@@ -102,22 +105,22 @@ jobs:
 
       - name: Apply database migration
         run: |
-          node --input-type=module << 'NODE'
-          import {readFile} from 'node:fs/promises';
-          import pf from 'pg';
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises';
+          import pg from 'pg';
 
-          const {Client} = pg;
+          const { Client } = pg;
 
           const client = new Client({
-              connectionString: process.env.DATABASE_URL,
+            connectionString: process.env.DATABASE_URL,
           });
 
-          try{
+          try {
             await client.connect();
 
             const migration = await readFile(
-                'database/migrations/001_create_inventory_tables.sql',
-                'utf8',
+              'database/migrations/001_create_inventory_tables.sql',
+              'utf8',
             );
 
             await client.query(migration);
@@ -134,6 +137,7 @@ jobs:
   # =====================================
   # JOB 4: SECURITY AUDIT
   # =====================================
+
   security-audit:
     name: Security Audit
     runs-on: ubuntu-latest
@@ -145,7 +149,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{env.NODE_VERSION}}
+          node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
 
       - name: Install dependencies
@@ -160,6 +164,7 @@ jobs:
   # =====================================
   # JOB 5: DOCKER BUILD
   # =====================================
+
   docker-build:
     name: Docker Image Build
     runs-on: ubuntu-latest
@@ -167,7 +172,7 @@ jobs:
     needs:
       - quality
       - unit-tests
-      - integration-test
+      - integration-tests
       - security-audit
 
     steps:
