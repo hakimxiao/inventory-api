@@ -1,132 +1,53 @@
 # Inventory Management REST API
 
-## Backend Development, CI/CD, and Home Server Deployment
+## Project Overview
 
-### 1. Project Overview
+Inventory Management REST API is a backend learning project for managing product records, stock quantities, and stock-movement history. It was used to practice backend engineering and a complete CI/CD delivery flow, from API implementation and automated tests to Docker image publishing and deployment on an Ubuntu home server.
 
-Inventory Management REST API merupakan aplikasi backend untuk mengelola data produk, persediaan stok, dan riwayat pergerakan stok.
+## Technology Stack
 
-Proyek ini dikembangkan sebagai praktik penerapan Backend Development dan DevOps, mulai dari pembangunan REST API, pengujian aplikasi, containerization, otomatisasi CI/CD, hingga deployment pada Ubuntu Home Server.
-
-### 2. Technology Stack
-
-- JavaScript ES Modules
-- Node.js 26
+- JavaScript ES Modules and Node.js 26
 - Express.js 5
-- PostgreSQL 16
-- Node.js Built-in Test Runner
-- ESLint
-- Docker Engine
-- Docker Compose
-- Git dan GitHub
-- GitHub Actions
-- GitHub Container Registry (GHCR)
+- PostgreSQL 16 with `pg` (node-postgres)
+- Node.js built-in Test Runner
+- ESLint and npm audit
+- Docker and Docker Compose
+- Git, GitHub, GitHub Actions, and GHCR
 
-### 3. Main API Endpoints
+## Core Capabilities
 
-| Method | Endpoint                  | Description                     |
-| ------ | ------------------------- | ------------------------------- |
-| GET    | /health                   | Memeriksa kesehatan aplikasi    |
-| POST   | /products                 | Membuat produk                  |
-| GET    | /products                 | Mengambil seluruh produk        |
-| GET    | /products/:id             | Mengambil detail produk         |
-| POST   | /products/:id/adjustments | Melakukan penyesuaian stok      |
-| GET    | /products/:id/movements   | Melihat riwayat pergerakan stok |
+- Create and retrieve products.
+- Apply stock-in (`IN`) and stock-out (`OUT`) adjustments.
+- Retrieve a product's stock-movement history.
+- Validate product and stock-adjustment inputs.
+- Preserve stock consistency using a transaction and row-level lock.
+- Check API and PostgreSQL connectivity through `/health`.
 
-### 4. Business Rules
+## API Endpoints
 
-1. SKU produk harus unik.
-2. Stok tidak boleh bernilai negatif.
-3. Setiap penyesuaian stok harus dicatat.
-4. Perubahan stok menggunakan database transaction.
-5. Perubahan stok secara bersamaan harus menjaga konsistensi data.
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Check API and database connectivity |
+| POST | `/products` | Create a product |
+| GET | `/products` | List products |
+| GET | `/products/:id` | Get a product by ID |
+| POST | `/products/:id/adjustments` | Adjust stock |
+| GET | `/products/:id/movements` | Get movement history |
 
-### 5. Testing and Code Quality
+See [API Reference](API_REFERENCE.md) for full request and response examples.
 
-Pengujian yang diterapkan meliputi:
+## CI/CD and Deployment
 
-- Unit Testing.
-- Integration Testing.
-- ESLint Code Quality.
-- npm Security Audit.
-- Docker Build Verification.
+GitHub Actions CI runs ESLint, unit tests, PostgreSQL-backed integration tests, dependency audits, and Docker build verification. A separate CD workflow publishes the Docker image to GHCR after a push to `main`.
 
-### 6. CI/CD Implementation
+The GHCR image was deployed on an Ubuntu laptop using Docker Compose with PostgreSQL and a persistent named volume. The API was tested from a second laptop on the same local network, and database persistence was verified after container restart.
 
-GitHub Actions digunakan untuk mengotomatisasi proses Continuous Integration dan Continuous Deployment.
+See [Architecture](ARCHITECTURE.md) and [CI/CD Evidence](CI_CD_AND_EVIDENCE.md).
 
-**Continuous Integration:**
-
-- Dependency installation.
-- ESLint.
-- Unit Testing.
-- Integration Testing.
-- Security Audit.
-- Docker Image Build.
-
-**Continuous Deployment:**
-
-- Trigger setelah perubahan masuk ke branch main.
-- Build Docker Image.
-- Login ke GHCR menggunakan GITHUB_TOKEN.
-- Publish Docker Image.
-- Menghasilkan tag latest dan commit SHA.
-
-GitHub Repository:
+## Repository
 
 https://github.com/hakimxiao/inventory-api
 
-Docker Image:
+## Scope Note
 
-ghcr.io/hakimxiao/inventory-api:latest
-
-### 7. Failure Simulation and Recovery
-
-Simulasi kegagalan dilakukan untuk memahami respons CI Pipeline terhadap kesalahan.
-
-Jenis simulasi:
-
-- Code Quality Failure.
-- Unit Test Failure.
-- Docker Build Failure.
-
-Setelah simulasi, dilakukan proses recovery untuk mengembalikan project ke kondisi normal.
-
-### 8. Home Server Deployment
-
-Aplikasi di-deploy pada laptop Ubuntu menggunakan Docker Desktop dan Docker Compose.
-
-Komponen deployment:
-
-- Inventory API.
-- PostgreSQL 16.
-- Docker Persistent Volume.
-- GHCR sebagai image registry.
-
-Home Server IP saat pengujian:
-
-192.168.1.15
-
-API Port:
-
-3000
-
-### 9. Deployment Verification
-
-Pengujian deployment meliputi:
-
-- Container status verification.
-- Database health check.
-- API health check.
-- Product API testing.
-- Stock adjustment testing.
-- Cross-device testing dari laptop Windows.
-- Persistence testing setelah container restart.
-
-Seluruh pengujian deployment tersebut berhasil dilakukan.
-
-### 10. Project Outcome
-
-Proyek ini menghasilkan sebuah REST API yang telah melalui proses pengembangan backend, pengujian, otomatisasi CI/CD, publikasi Docker Image, serta deployment pada Ubuntu Home Server.
-
-Proyek ini juga memberikan pengalaman praktik mengenai alur kerja pengembangan aplikasi modern dari source code hingga aplikasi berjalan pada lingkungan server.
+This is a learning/portfolio project. Authentication, authorization, rate limiting, TLS termination, and public-internet hardening are outside the current implementation scope. The home server's private LAN address is intentionally not recorded here.
